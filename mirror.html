@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flip-Dot Live — Arte Generativa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #141418;
+      color: #f0f0f0;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin: 0 0 12px 0;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #25252d;
+      color: #fff;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) {
+      background: #343440;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .preset-flipdot {
+      background: #111;
+      color: #FFD400;
+      border-color: #FFD400;
+    }
+    .preset-cyber {
+      background: #1A0033;
+      color: #05D9E8;
+      border-color: #05D9E8;
+    }
+    .preset-riso {
+      background: #FFF8E7;
+      color: #FF5733;
+      border-color: #FF5733;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      max-width: 760px;
+      margin: 0 auto 12px auto;
+      padding: 12px;
+      background: #1e1e26;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .control-checks {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    input[type="range"] {
+      width: 140px;
+      cursor: pointer;
+    }
+    select {
+      padding: 5px 8px;
+      font-size: 14px;
+      border-radius: 4px;
+      background: #2a2a35;
+      color: #fff;
+      border: 1px solid #555;
+      cursor: pointer;
+    }
+    input[type="color"] {
+      width: 40px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    #stato {
+      color: #9a9aaa;
+      font-size: 13px;
+      margin: 8px 0 12px 0;
+    }
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+    }
+    canvas#tela {
+      border: 2px solid #444;
+      border-radius: 6px;
+      background: #222;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Flip-Dot Live — Arte Generativa</h1>
+
+  <div class="toolbar">
+    <button id="btn-start">▶️ Avvia</button>
+    <button id="btn-stop" disabled>⏹️ Ferma</button>
+    <button id="btn-switch" disabled>🔄 Cambia Camera</button>
+    <button id="btn-save" disabled>📸 Salva PNG</button>
+  </div>
+
+  <div class="toolbar">
+    <button id="preset-flipdot" class="preset-flipdot">🟡 Flip-Dot</button>
+    <button id="preset-cyber" class="preset-cyber">🔷 Cyberpunk</button>
+    <button id="preset-riso" class="preset-riso">🧡 Risograph</button>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="soglia"><b>Soglia B/N:</b> <span id="val-soglia">128</span></label>
+      <input type="range" id="soglia" min="0" max="255" value="128">
+    </div>
+    <div class="control-group">
+      <label for="passo"><b>Dimensione:</b> <span id="val-passo">20</span> px</label>
+      <input type="range" id="passo" min="10" max="44" step="2" value="20">
+    </div>
+    <div class="control-group">
+      <label for="forma"><b>Forma</b></label>
+      <select id="forma">
+        <option value="dischi">Dischi</option>
+        <option value="triangoli">Triangoli</option>
+        <option value="esagono">Esagono</option>
+        <option value="ellisse">Ellisse</option>
+        <option value="fiore">Fiore</option>
+        <option value="stella">Stella</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label><b>Tinta Chiara / Scura</b></label>
+      <div>
+        <input type="color" id="colore-chiaro" value="#FFFFFF">
+        <input type="color" id="colore-scuro" value="#000000">
+      </div>
+    </div>
+    <div class="control-checks">
+      <label style="cursor: pointer;">
+        <input type="checkbox" id="chk-specchio" checked> <b>Effetto Specchio</b>
+      </label>
+      <label style="cursor: pointer;">
+        <input type="checkbox" id="chk-inverti"> <b>Inverti</b>
+      </label>
+    </div>
+  </div>
+
+  <p id="stato">Premi Avvia per attivare la fotocamera.</p>
+
+  <video id="webcam" autoplay playsinline muted style="display: none;"></video>
+  <canvas id="canvas-appoggio" width="640" height="480" style="display: none;"></canvas>
+
+  <div class="canvas-wrap">
+    <canvas id="tela" width="640" height="480"></canvas>
+  </div>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const canvasAppoggio = document.getElementById('canvas-appoggio');
+    const ctxAppoggio = canvasAppoggio.getContext('2d', { willReadFrequently: true });
+
+    const canvas = document.getElementById('tela');
+    const ctx = canvas.getContext('2d');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnStop = document.getElementById('btn-stop');
+    const btnSwitch = document.getElementById('btn-switch');
+    const btnSave = document.getElementById('btn-save');
+    const stato = document.getElementById('stato');
+
+    const sliderSoglia = document.getElementById('soglia');
+    const valSoglia = document.getElementById('val-soglia');
+    const sliderPasso = document.getElementById('passo');
+    const valPasso = document.getElementById('val-passo');
+    const selForma = document.getElementById('forma');
+    const inputChiaro = document.getElementById('colore-chiaro');
+    const inputScuro = document.getElementById('colore-scuro');
+    const chkSpecchio = document.getElementById('chk-specchio');
+    const chkInverti = document.getElementById('chk-inverti');
+
+    let stream = null;
+    let idAnimazione = null;
+    let soglia = 128;
+    let passo = 20;
+    let facingMode = 'user'; // 'user' = frontale, 'environment' = posteriore
+
+    function applicaPreset(forma, chiaro, scuro, nome) {
+      selForma.value = forma;
+      inputChiaro.value = chiaro;
+      inputScuro.value = scuro;
+      stato.textContent = `Preset applicato: ${nome}`;
+    }
+
+    document.getElementById('preset-flipdot').onclick = () =>
+      applicaPreset('dischi', '#FFD400', '#111111', 'Flip-Dot');
+    document.getElementById('preset-cyber').onclick = () =>
+      applicaPreset('triangoli', '#05D9E8', '#1A0033', 'Cyberpunk / Neon');
+    document.getElementById('preset-riso').onclick = () =>
+      applicaPreset('dischi', '#FF5733', '#FFF8E7', 'Risograph / Stampa');
+
+    sliderSoglia.oninput = () => {
+      soglia = parseInt(sliderSoglia.value, 10);
+      valSoglia.textContent = soglia;
+    };
+
+    sliderPasso.oninput = () => {
+      passo = parseInt(sliderPasso.value, 10);
+      valPasso.textContent = passo;
+    };
+
+    btnSave.onclick = () => {
+      const link = document.createElement('a');
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      link.download = `flipdot_${selForma.value}_${timestamp}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      stato.textContent = `Scatto salvato come ${link.download}`;
+    };
+
+    function disegnaForma(ctx, forma, x, y, dimensione, riga, col) {
+      const cx = x + dimensione / 2;
+      const cy = y + dimensione / 2;
+      const raggio = (dimensione / 2) * 0.88;
+
+      ctx.beginPath();
+
+      if (forma === 'dischi') {
+        ctx.arc(cx, cy, raggio, 0, Math.PI * 2);
+
+      } else if (forma === 'triangoli') {
+        const margine = dimensione * 0.08;
+        const x1 = x + margine;
+        const x2 = x + dimensione - margine;
+        const yAlto = y + margine;
+        const yBasso = y + dimensione - margine;
+        if ((riga + col) % 2 === 0) {
+          ctx.moveTo(cx, yAlto);
+          ctx.lineTo(x2, yBasso);
+          ctx.lineTo(x1, yBasso);
+        } else {
+          ctx.moveTo(x1, yAlto);
+          ctx.lineTo(x2, yAlto);
+          ctx.lineTo(cx, yBasso);
+        }
+        ctx.closePath();
+
+      } else if (forma === 'esagono') {
+        for (let i = 0; i < 6; i++) {
+          const angolo = (Math.PI / 3) * i - Math.PI / 6;
+          const px = cx + raggio * Math.cos(angolo);
+          const py = cy + raggio * Math.sin(angolo);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+      } else if (forma === 'ellisse') {
+        const rx = raggio * 1.05;
+        const ry = raggio * 0.58;
+        const inclinazione = (riga + col) % 2 === 0 ? Math.PI / 6 : -Math.PI / 6;
+        ctx.ellipse(cx, cy, rx, ry, inclinazione, 0, Math.PI * 2);
+
+      } else if (forma === 'stella') {
+        const punte = 5;
+        const rInt = raggio * 0.45;
+        for (let i = 0; i < punte * 2; i++) {
+          const r = i % 2 === 0 ? raggio : rInt;
+          const angolo = (Math.PI / punte) * i - Math.PI / 2;
+          const px = cx + r * Math.cos(angolo);
+          const py = cy + r * Math.sin(angolo);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+      } else if (forma === 'fiore') {
+        const petali = 5;
+        const rPetalo = raggio * 0.44;
+        const distanza = raggio * 0.46;
+        for (let i = 0; i < petali; i++) {
+          const angolo = (Math.PI * 2 / petali) * i - Math.PI / 2;
+          const px = cx + distanza * Math.cos(angolo);
+          const py = cy + distanza * Math.sin(angolo);
+          ctx.moveTo(px + rPetalo, py);
+          ctx.arc(px, py, rPetalo, 0, Math.PI * 2);
+        }
+      }
+
+      ctx.fill();
+    }
+
+    function aggiornaFrame() {
+      if (!stream) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctxAppoggio.save();
+      if (chkSpecchio.checked) {
+        ctxAppoggio.translate(w, 0);
+        ctxAppoggio.scale(-1, 1);
+      }
+      ctxAppoggio.drawImage(video, 0, 0, w, h);
+      ctxAppoggio.restore();
+
+      const dati = ctxAppoggio.getImageData(0, 0, w, h).data;
+
+      ctx.fillStyle = "#222222";
+      ctx.fillRect(0, 0, w, h);
+
+      const inverti = chkInverti.checked;
+      const forma = selForma.value;
+      const coloreChiaro = inputChiaro.value;
+      const coloreScuro = inputScuro.value;
+
+      let riga = 0;
+      for (let y = 0; y < h; y += passo) {
+        let col = 0;
+        for (let x = 0; x < w; x += passo) {
+          const cx = Math.min(Math.floor(x + passo / 2), w - 1);
+          const cy = Math.min(Math.floor(y + passo / 2), h - 1);
+          const indice = (cy * w + cx) * 4;
+
+          const r = dati[indice];
+          const g = dati[indice + 1];
+          const b = dati[indice + 2];
+
+          const luminosita = 0.299 * r + 0.587 * g + 0.114 * b;
+          let eChiaro = luminosita > soglia;
+          if (inverti) eChiaro = !eChiaro;
+
+          ctx.fillStyle = eChiaro ? coloreChiaro : coloreScuro;
+          disegnaForma(ctx, forma, x, y, passo, riga, col);
+          col++;
+        }
+        riga++;
+      }
+
+      idAnimazione = requestAnimationFrame(aggiornaFrame);
+    }
+
+    async function avviaCamera() {
+      fermaCamera(false);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode }
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        const w = video.videoWidth || 640;
+        const h = video.videoHeight || 480;
+        canvas.width = w;
+        canvas.height = h;
+        canvasAppoggio.width = w;
+        canvasAppoggio.height = h;
+
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        btnSwitch.disabled = false;
+        btnSave.disabled = false;
+        stato.textContent = `Matrice attiva: ${w} x ${h} px (${facingMode === 'user' ? 'frontale' : 'posteriore'})`;
+        aggiornaFrame();
+      } catch (err) {
+        stato.textContent = "Errore webcam: " + err.message;
+      }
+    }
+
+    function fermaCamera(pulisciTela = true) {
+      if (idAnimazione) {
+        cancelAnimationFrame(idAnimazione);
+        idAnimazione = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      if (pulisciTela) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        btnSwitch.disabled = true;
+        btnSave.disabled = true;
+        stato.textContent = "Webcam fermata.";
+      }
+    }
+
+    btnStart.onclick = avviaCamera;
+    btnStop.onclick = () => fermaCamera(true);
+
+    btnSwitch.onclick = async () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      // Attiva automaticamente lo specchio solo sulla camera frontale
+      chkSpecchio.checked = (facingMode === 'user');
+      await avviaCamera();
+    };
+  </script>
+</body>
+</html>
